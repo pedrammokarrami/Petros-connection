@@ -10,9 +10,11 @@ import {
   Plus,
   Settings,
   Shield,
+  Sparkles,
   Trophy,
   Users,
   Zap,
+  type LucideIcon,
 } from 'lucide-react';
 import type { Club, ClubIconKey, NavSection } from '../types';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -59,9 +61,15 @@ export function Sidebar({
   onOpenCreatePost,
   onOpenCreateClub,
 }: SidebarProps) {
-  const navItems: { id: NavSection; label: string; icon: typeof Home; badge?: number }[] = [
+  const navItems: {
+    id: NavSection;
+    label: string;
+    icon: LucideIcon;
+    badge?: number;
+  }[] = [
     { id: 'home', label: 'Home', icon: Home },
     { id: 'explore', label: 'Explore', icon: Compass },
+    { id: 'discover', label: 'Find', icon: Sparkles },
     { id: 'social', label: 'Social', icon: Users, badge: socialUnread },
     { id: 'alerts', label: 'Alerts', icon: Bell, badge: alertCount },
   ];
@@ -69,18 +77,20 @@ export function Sidebar({
   const sidebarClubs = clubs.filter((c) => c.category !== 'general');
 
   return (
-    <aside aria-label="Primary navigation" className="flex h-full flex-col gap-4">
-      {/* Primary Create Post CTA */}
+    <aside aria-label="Primary navigation" className="flex h-full flex-col gap-3">
+      {/* Icon-first primary action */}
       <button
         type="button"
         onClick={onOpenCreatePost}
-        className="tactile-btn flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FF6B35] to-[#FF3E8A] px-4 text-sm font-semibold text-white shadow-lg shadow-[#FF3E8A]/20 hover:brightness-110 whitespace-nowrap shrink-0"
+        aria-label="Create post"
+        className="liquid-glass liquid-glass-primary group relative flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-2xl text-sm font-semibold text-white whitespace-nowrap"
       >
-        <PenSquare className="h-4 w-4 shrink-0" aria-hidden="true" />
-        <span>Create Post</span>
+        <span aria-hidden="true" className="sheen-on-hover" />
+        <PenSquare className="relative z-10 h-4 w-4 shrink-0" aria-hidden="true" />
+        <span className="relative z-10">Post</span>
       </button>
 
-      {/* Clean 4-Section Primary Navigation */}
+      {/* Primary navigation */}
       <nav className="glass-panel rounded-2xl p-2">
         <ul className="space-y-1">
           {navItems.map((item) => {
@@ -92,10 +102,11 @@ export function Sidebar({
                   type="button"
                   onClick={() => onNavigate(item.id)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`tactile-btn flex h-10 w-full items-center justify-between rounded-xl px-3 text-sm font-medium whitespace-nowrap ${
+                  aria-label={item.label}
+                  className={`tactile-btn relative flex h-10 w-full items-center justify-between rounded-xl px-3 text-sm font-medium whitespace-nowrap ${
                     isActive
-                      ? 'bg-gradient-to-r from-[#FF6B35]/20 via-[#FF3E8A]/15 to-transparent text-white border border-[#FF6B35]/35'
-                      : 'text-[#C2B7D9] hover:bg-white/[0.06] hover:text-white border border-transparent'
+                      ? 'border border-[#FF6B35]/35 bg-gradient-to-r from-[#FF6B35]/20 via-[#FF3E8A]/14 to-transparent text-white'
+                      : 'border border-transparent text-[#C2B7D9] hover:bg-white/[0.06] hover:text-white'
                   }`}
                 >
                   <span className="flex items-center gap-3">
@@ -119,22 +130,21 @@ export function Sidebar({
         </ul>
       </nav>
 
-      {/* Clubs Section */}
-      <div className="glass-panel rounded-2xl p-3 flex-1 min-h-0 flex flex-col">
+      {/* Clubs rail */}
+      <div className="glass-panel flex min-h-0 flex-1 flex-col rounded-2xl p-3">
         <div className="mb-2.5 flex items-center justify-between px-1.5">
           <h2 className="text-xs font-semibold tracking-wider text-[#9B8FB8]">Clubs</h2>
           <button
             type="button"
             onClick={onOpenCreateClub}
-            aria-label="Add new club"
-            className="tactile-btn inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-[#22D3EE] hover:bg-[#22D3EE]/12 whitespace-nowrap"
+            aria-label="Create club"
+            className="liquid-glass flex h-7 w-7 items-center justify-center rounded-xl text-[#A5F3FC]"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Add</span>
           </button>
         </div>
 
-        <ul className="space-y-1 overflow-y-auto pr-0.5 flex-1">
+        <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto pr-0.5">
           {sidebarClubs.map((club) => {
             const isSelected = activeSection === 'home' && activeClubFilter === club.tag;
             return (
@@ -142,13 +152,14 @@ export function Sidebar({
                 <button
                   type="button"
                   onClick={() => onSelectClubFromSidebar(club)}
+                  aria-label={`Open ${club.tag}`}
                   className={`tactile-btn flex h-9 w-full items-center justify-between rounded-xl px-2.5 text-sm whitespace-nowrap ${
                     isSelected
-                      ? 'bg-[#22D3EE]/14 text-[#A5F3FC] border border-[#22D3EE]/35'
-                      : 'text-[#CFC6E3] hover:bg-white/[0.06] hover:text-white border border-transparent'
+                      ? 'border border-[#22D3EE]/35 bg-[#22D3EE]/14 text-[#A5F3FC]'
+                      : 'border border-transparent text-[#CFC6E3] hover:bg-white/[0.06] hover:text-white'
                   }`}
                 >
-                  <span className="flex items-center gap-2.5 truncate">
+                  <span className="flex min-w-0 items-center gap-2.5 truncate">
                     <ClubIcon
                       icon={club.icon}
                       className={`h-3.5 w-3.5 shrink-0 ${
@@ -157,7 +168,7 @@ export function Sidebar({
                     />
                     <span className="truncate font-medium">{club.tag}</span>
                   </span>
-                  <span className="font-mono tabular-nums text-[11px] text-[#8D80AA] ml-2">
+                  <span className="ml-2 font-mono tabular-nums text-[11px] text-[#8D80AA]">
                     {club.onlineCount}
                   </span>
                 </button>
@@ -166,21 +177,21 @@ export function Sidebar({
           })}
         </ul>
 
-        {/* Secondary Bridge / Local Settings & Install PWA Footer */}
-        <div className="mt-3 pt-2.5 border-t border-white/[0.07] space-y-2">
+        <div className="mt-3 space-y-2 border-t border-white/[0.07] pt-2.5">
           <PWAInstallButton />
           <button
             type="button"
             onClick={() => onNavigate('settings')}
             aria-current={activeSection === 'settings' ? 'page' : undefined}
+            aria-label="Local settings"
             className={`tactile-btn flex h-9 w-full items-center gap-2.5 rounded-xl px-2.5 text-xs font-medium whitespace-nowrap ${
               activeSection === 'settings'
-                ? 'bg-[#22D3EE]/14 text-[#A5F3FC] border border-[#22D3EE]/35'
-                : 'text-[#A79BC2] hover:bg-white/[0.06] hover:text-white border border-transparent'
+                ? 'border border-[#22D3EE]/35 bg-[#22D3EE]/14 text-[#A5F3FC]'
+                : 'border border-transparent text-[#A79BC2] hover:bg-white/[0.06] hover:text-white'
             }`}
           >
             <Settings className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>Bridge / Local Settings</span>
+            <span>Local</span>
           </button>
         </div>
       </div>

@@ -111,6 +111,32 @@ export function PlayerProfileModal({
           </div>
         </div>
 
+        <div className="flex flex-wrap items-center gap-1.5">
+          {player.region ? (
+            <span className="rounded-lg bg-white/[0.06] px-2 py-1 text-[10px] font-medium text-[#C2B7D9]">
+              {player.region}
+            </span>
+          ) : null}
+          {player.vibe ? (
+            <span className="rounded-lg bg-[#FF6B35]/12 px-2 py-1 text-[10px] font-semibold capitalize text-[#FFBE76]">
+              {player.vibe}
+            </span>
+          ) : null}
+          {player.skillLabel ? (
+            <span className="rounded-lg bg-[#22D3EE]/12 px-2 py-1 text-[10px] font-semibold text-[#A5F3FC]">
+              {player.skillLabel}
+            </span>
+          ) : null}
+          {(player.mutualClubTags ?? []).map((tag) => (
+            <span
+              key={tag}
+              className="rounded-lg border border-white/10 px-2 py-1 font-mono text-[10px] text-[#9B8FB8]"
+            >
+              {tag}
+            </span>
+          ))}
+        </div>
+
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.08]">
           <div className="flex items-center gap-2">
             <FriendActionButton

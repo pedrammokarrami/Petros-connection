@@ -36,6 +36,8 @@ export function Avatar({ src, name, size = 'md', ring = false }: AvatarProps) {
         src={src}
         alt={`${name} avatar`}
         referrerPolicy="no-referrer"
+        loading="lazy"
+        decoding="async"
         onError={() => setFailed(true)}
         className={`${SIZE_CLASSES[size]} ${ringClass} rounded-xl object-cover shrink-0 bg-[#1B1333]`}
       />

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Bell, Compass, Home, Users, X } from 'lucide-react';
+import { Bell, Compass, Home, Sparkles, Users, X } from 'lucide-react';
 import { TopBar } from './components/TopBar';
 import { Sidebar } from './components/Sidebar';
 import { RightPanel } from './components/RightPanel';
@@ -8,36 +8,36 @@ import { SquadChatView } from './components/SquadChatView';
 import { ProfileView } from './components/ProfileView';
 import { SettingsView } from './components/SettingsView';
 import { NotificationsView } from './components/NotificationsView';
+import { DiscoverView } from './components/DiscoverView';
+import { AtmosphereBackground } from './components/AtmosphereBackground';
 import {
-  CreateClubModal,
   CreatePostModal,
   CreateRuleModal,
   ReplyDrawer,
 } from './components/Modals';
+import { CreateClubFlow } from './components/CreateClubFlow';
 import { ShareModal } from './components/ShareModal';
 import { InviteGateLanding, type InviteChannel } from './components/InviteGateLanding';
 import { MediaLightboxModal } from './components/MediaLightboxModal';
 import { PlayerProfileModal } from './components/PlayerProfileModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { api } from './api';
+import { CURRENT_USER, INITIAL_ACHIEVEMENTS } from './data/seedData';
 import {
-  CURRENT_USER,
-  INITIAL_ACHIEVEMENTS,
-  INITIAL_AUTOMATION_RULES,
-  INITIAL_CHAT_MESSAGES,
-  INITIAL_CLUBS,
-  INITIAL_DIRECT_MESSAGES,
-  INITIAL_DM_UNREAD,
-  INITIAL_FRIEND_REQUESTS,
-  INITIAL_NOTIFICATIONS,
-  INITIAL_PLAYERS,
-  INITIAL_POSTS,
-  INITIAL_SETTINGS,
-} from './data/seedData';
+  createInitialState,
+  getCurrentTimeLabel,
+  loadInitialNavSection,
+  loadInitialUnlockState,
+  loadPersistedState,
+  markUnlocked,
+  persistState,
+  type AppState,
+} from './state/persistence';
 import type {
   AutomationRule,
   ChatMessage,
   Club,
-  ClubIconKey,
+  CreateClubDraft,
   DirectMessage,
   FriendRequest,
   LocalBridgeSettings,
@@ -63,85 +63,10 @@ import type { ParsedMediaLink } from './utils/mediaParser';
 import { p2pClient } from './services/p2pClient';
 import { saveEncryptedVaultRecord } from './services/browserCrypto';
 
-const STORAGE_KEY = 'aigameria_state_v2';
-const UNLOCK_STORAGE_KEY = 'aigameria_unlocked_v1';
-
-interface PersistedState {
-  posts: Post[];
-  clubs: Club[];
-  players: PlayerProfile[];
-  friendRequests: FriendRequest[];
-  messagesByClub: Record<string, ChatMessage[]>;
-  directMessagesByHandle: Record<string, DirectMessage[]>;
-  dmUnreadByHandle?: Record<string, number>;
-  settings: LocalBridgeSettings;
-  rules: AutomationRule[];
-  notifications: NotificationItem[];
-}
-
-function loadInitialUnlockState(): boolean {
-  try {
-    if (typeof window === 'undefined') return false;
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('autostart') === '1') return true;
-    const raw = window.localStorage.getItem(UNLOCK_STORAGE_KEY);
-    if (!raw) return false;
-    const parsed = JSON.parse(raw) as { unlocked?: boolean };
-    return parsed?.unlocked === true;
-  } catch {
-    return false;
-  }
-}
-
-function loadPersistedState(): PersistedState | null {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<PersistedState>;
-    if (!Array.isArray(parsed.posts) || !Array.isArray(parsed.clubs) || !parsed.settings) {
-      return null;
-    }
-    return {
-      posts: parsed.posts,
-      clubs: parsed.clubs,
-      players: Array.isArray(parsed.players) ? parsed.players : INITIAL_PLAYERS,
-      friendRequests: Array.isArray(parsed.friendRequests)
-        ? parsed.friendRequests
-        : INITIAL_FRIEND_REQUESTS,
-      messagesByClub: parsed.messagesByClub ?? INITIAL_CHAT_MESSAGES,
-      directMessagesByHandle: parsed.directMessagesByHandle ?? INITIAL_DIRECT_MESSAGES,
-      dmUnreadByHandle: parsed.dmUnreadByHandle ?? INITIAL_DM_UNREAD,
-      settings: parsed.settings,
-      rules: Array.isArray(parsed.rules) ? parsed.rules : INITIAL_AUTOMATION_RULES,
-      notifications: Array.isArray(parsed.notifications)
-        ? parsed.notifications
-        : INITIAL_NOTIFICATIONS,
-    };
-  } catch {
-    return null;
-  }
-}
-
-function getCurrentTimeLabel(): string {
-  const now = new Date();
-  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-}
-
-function loadInitialNavSection(): NavSection {
-  try {
-    if (typeof window === 'undefined') return 'home';
-    const tab = new URLSearchParams(window.location.search).get('tab');
-    if (tab === 'home' || tab === 'explore' || tab === 'social' || tab === 'alerts' || tab === 'profile' || tab === 'settings') {
-      return tab;
-    }
-  } catch {
-    // ignore
-  }
-  return 'home';
-}
-
 export default function App() {
-  const saved = useMemo(() => (typeof window !== 'undefined' ? loadPersistedState() : null), []);
+  const [initialState] = useState<AppState>(
+    () => loadPersistedState() ?? createInitialState(),
+  );
 
   // Invite-only gate state ('locked' -> 'revealing' -> 'unlocked')
   const [gatePhase, setGatePhase] = useState<'locked' | 'revealing' | 'unlocked'>(() =>
@@ -149,31 +74,25 @@ export default function App() {
   );
 
   const [activeSection, setActiveSection] = useState<NavSection>(() => loadInitialNavSection());
-  const [posts, setPosts] = useState<Post[]>(() => saved?.posts ?? INITIAL_POSTS);
-  const [clubs, setClubs] = useState<Club[]>(() => saved?.clubs ?? INITIAL_CLUBS);
-  const [players, setPlayers] = useState<PlayerProfile[]>(
-    () => saved?.players ?? INITIAL_PLAYERS,
-  );
+  const [posts, setPosts] = useState<Post[]>(initialState.posts);
+  const [clubs, setClubs] = useState<Club[]>(initialState.clubs);
+  const [players, setPlayers] = useState<PlayerProfile[]>(initialState.players);
   const [friendRequests, setFriendRequests] = useState<FriendRequest[]>(
-    () => saved?.friendRequests ?? INITIAL_FRIEND_REQUESTS,
+    initialState.friendRequests,
   );
   const [messagesByClub, setMessagesByClub] = useState<Record<string, ChatMessage[]>>(
-    () => saved?.messagesByClub ?? INITIAL_CHAT_MESSAGES,
+    initialState.messagesByClub,
   );
   const [directMessagesByHandle, setDirectMessagesByHandle] = useState<
     Record<string, DirectMessage[]>
-  >(() => saved?.directMessagesByHandle ?? INITIAL_DIRECT_MESSAGES);
+  >(initialState.directMessagesByHandle);
   const [dmUnreadByHandle, setDmUnreadByHandle] = useState<Record<string, number>>(
-    () => saved?.dmUnreadByHandle ?? INITIAL_DM_UNREAD,
+    initialState.dmUnreadByHandle,
   );
-  const [settings, setSettings] = useState<LocalBridgeSettings>(
-    () => saved?.settings ?? INITIAL_SETTINGS,
-  );
-  const [rules, setRules] = useState<AutomationRule[]>(
-    () => saved?.rules ?? INITIAL_AUTOMATION_RULES,
-  );
+  const [settings, setSettings] = useState<LocalBridgeSettings>(initialState.settings);
+  const [rules, setRules] = useState<AutomationRule[]>(initialState.rules);
   const [notifications, setNotifications] = useState<NotificationItem[]>(
-    () => saved?.notifications ?? INITIAL_NOTIFICATIONS,
+    initialState.notifications,
   );
 
   // Feed filters & Social Hub state
@@ -284,23 +203,18 @@ export default function App() {
 
   // Persist user state cleanly to localStorage
   useEffect(() => {
-    try {
-      const payload: PersistedState = {
-        posts,
-        clubs,
-        players,
-        friendRequests,
-        messagesByClub,
-        directMessagesByHandle,
-        dmUnreadByHandle,
-        settings,
-        rules,
-        notifications,
-      };
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-    } catch {
-      // Ignore storage quota errors cleanly
-    }
+    persistState({
+      posts,
+      clubs,
+      players,
+      friendRequests,
+      messagesByClub,
+      directMessagesByHandle,
+      dmUnreadByHandle,
+      settings,
+      rules,
+      notifications,
+    });
   }, [
     posts,
     clubs,
@@ -390,19 +304,7 @@ export default function App() {
   // Invite-only gate unlock & reveal trigger
   const handleTriggerInviteUnlock = (channel: InviteChannel, recipientNote: string) => {
     soundEngine.playUnlockReveal();
-    try {
-      window.localStorage.setItem(
-        UNLOCK_STORAGE_KEY,
-        JSON.stringify({
-          unlocked: true,
-          channel,
-          recipientNote: recipientNote || undefined,
-          unlockedAt: Date.now(),
-        }),
-      );
-    } catch {
-      // Ignore storage errors cleanly
-    }
+    markUnlocked(channel, recipientNote);
     setGatePhase('revealing');
     window.setTimeout(() => {
       setGatePhase('unlocked');
@@ -463,6 +365,13 @@ export default function App() {
     if (nextStatus === 'friends') {
       setFriendRequests((prev) => prev.filter((r) => r.handle !== handle));
     }
+
+    // Fire-and-forget sync through the API layer (mock or live by env).
+    if (nextStatus === 'pending_outgoing') {
+      void api.friends.sendRequest(handle).catch(() => {});
+    } else if (nextStatus === 'friends') {
+      void api.friends.respond(handle, true).catch(() => {});
+    }
   };
 
   const handleAcceptFriendRequest = (req: FriendRequest) => {
@@ -471,6 +380,7 @@ export default function App() {
     setPlayers((prev) =>
       prev.map((p) => (p.handle === req.handle ? { ...p, friendship: 'friends' } : p)),
     );
+    void api.friends.respond(req.handle, true).catch(() => {});
     setNotifications((prev) => [
       {
         id: `n-acc-${Date.now()}`,
@@ -491,6 +401,29 @@ export default function App() {
     setPlayers((prev) =>
       prev.map((p) => (p.handle === req.handle ? { ...p, friendship: 'none' } : p)),
     );
+    void api.friends.respond(req.handle, false).catch(() => {});
+  };
+
+  const handleInviteToClub = (clubId: string, handle: string) => {
+    soundEngine.playConfirm();
+    const club = clubs.find((entry) => entry.id === clubId);
+    if (!club) return;
+    handleSendClubMessage(
+      clubId,
+      `${handle} invited via squad matchmaking — say Ready to lock a slot.`,
+    );
+    setNotifications((prev) => [
+      {
+        id: `n-invite-${Date.now()}`,
+        type: 'club',
+        actor: handle,
+        message: `invited to ${club.tag} from matchmaking.`,
+        timestamp: 'Just now',
+        read: false,
+        targetClubId: clubId,
+      },
+      ...prev,
+    ]);
   };
 
   const handleSelectDmFriend = (handle: string) => {
@@ -546,6 +479,10 @@ export default function App() {
       isFollowing: true,
     };
     setPosts((prev) => [newPost, ...prev]);
+    // Fire-and-forget publish through the API layer (mock adapter by default).
+    void api.feed
+      .createPost({ game_tag: data.gameTag, content: data.content })
+      .catch(() => {});
     // Opt-in public discovery feed sync (strictly public posts only; private chats NEVER touch the server)
     void fetch('/api/node/public-feed', {
       method: 'POST',
@@ -563,6 +500,18 @@ export default function App() {
     if (activeClubFilter && activeClubFilter.toLowerCase() !== data.gameTag.toLowerCase()) {
       setActiveClubFilter(null);
     }
+  };
+
+  const handleToggleFollow = (handle: string) => {
+    soundEngine.playToggle(true);
+    const target = posts.find((post) => post.handle === handle);
+    if (!target) return;
+    setPosts((prev) =>
+      prev.map((post) =>
+        post.handle === handle ? { ...post, isFollowing: !post.isFollowing } : post,
+      ),
+    );
+    void api.friends.setFollow(handle, !target.isFollowing).catch(() => {});
   };
 
   const handleAddReply = (postId: string, content: string) => {
@@ -773,26 +722,23 @@ export default function App() {
     }
   };
 
-  const handleCreateClub = (data: {
-    name: string;
-    tag: string;
-    description: string;
-    icon: ClubIconKey;
-    category: 'game' | 'event';
-  }) => {
+  const handleCreateClub = (draft: CreateClubDraft) => {
     soundEngine.playConfirm();
     const id = `club-${Date.now()}`;
     const newClub: Club = {
       id,
-      name: data.name,
-      tag: data.tag,
-      description: data.description,
-      category: data.category,
-      icon: data.icon,
+      name: draft.name,
+      tag: draft.tag,
+      description: draft.description,
+      category: draft.category,
+      icon: draft.icon,
       memberCount: 1,
       onlineCount: 1,
       joined: true,
       unreadCount: 0,
+      gameId: draft.gameId,
+      gameModeId: draft.gameModeId,
+      privacy: draft.privacy,
     };
     setClubs((prev) => [...prev, newClub]);
     setMessagesByClub((prev) => ({
@@ -805,7 +751,7 @@ export default function App() {
           handle: CURRENT_USER.handle,
           avatar: CURRENT_USER.avatar,
           roleTag: 'Founder',
-          content: `Created ${data.tag} — welcome to the room!`,
+          content: `Created ${draft.tag} — welcome to the room!`,
           timestamp: getCurrentTimeLabel(),
           isCurrentUser: true,
         },
@@ -815,6 +761,8 @@ export default function App() {
     setSocialSubTab('clubs');
     setActiveSection('social');
     setMobileChatOpen(true);
+    // Persist through the API layer (mock adapter by default).
+    void api.clubs.create(draft).catch(() => {});
   };
 
   const handleToggleJoinClub = (clubId: string) => {
@@ -831,6 +779,9 @@ export default function App() {
           : c,
       ),
     );
+    if (club) {
+      void api.clubs.setMembership(clubId, !club.joined).catch(() => {});
+    }
   };
 
   const handleUpdateSettings = (patch: Partial<LocalBridgeSettings>) => {
@@ -921,6 +872,8 @@ export default function App() {
 
   return (
     <>
+      <AtmosphereBackground />
+
       {gatePhase === 'revealing' ? (
         <InviteGateLanding
           phase="revealing"
@@ -929,7 +882,7 @@ export default function App() {
       ) : null}
 
       <div
-        className={`min-h-dvh flex flex-col ${
+        className={`relative z-10 min-h-dvh flex flex-col ${
           gatePhase === 'revealing' ? 'animate-app-surface-enter' : ''
         }`}
       >
@@ -1063,6 +1016,27 @@ export default function App() {
                   onFriendAction={handleFriendAction}
                   onMessageFriend={handleOpenMessageFriend}
                   onInspectPlayer={handleInspectPlayer}
+                  onToggleFollow={handleToggleFollow}
+                />
+              ) : null}
+
+              {activeSection === 'discover' ? (
+                <DiscoverView
+                  players={players}
+                  clubs={clubs}
+                  friendRequests={friendRequests}
+                  onFriendAction={handleFriendAction}
+                  onAcceptRequest={handleAcceptFriendRequest}
+                  onDeclineRequest={handleDeclineFriendRequest}
+                  onMessageFriend={handleOpenMessageFriend}
+                  onInspectPlayer={handleInspectPlayer}
+                  onInviteToClub={handleInviteToClub}
+                  onOpenClubRoom={handleOpenClubRoom}
+                  onToggleJoinClub={handleToggleJoinClub}
+                  onOpenCreateClub={() => {
+                    soundEngine.playToggle(true);
+                    setIsClubModalOpen(true);
+                  }}
                 />
               ) : null}
 
@@ -1111,6 +1085,7 @@ export default function App() {
                   onDeclineRequest={handleDeclineFriendRequest}
                   onMarkAllRead={handleMarkAllRead}
                   onOpenNotification={handleOpenNotification}
+                  onOpenDiscover={() => handleNavigate('discover')}
                 />
               ) : null}
 
@@ -1179,16 +1154,17 @@ export default function App() {
         </div>
       </div>
 
-      {/* Clean 4-Tab Mobile Bottom Navigation Bar (iOS Home Indicator safe-area compliant) */}
+      {/* Clean 5-Tab Mobile Bottom Navigation Bar (iOS Home Indicator safe-area compliant) */}
       <nav
         aria-label="Mobile navigation"
         className="lg:hidden fixed bottom-0 inset-x-0 z-30 pb-[env(safe-area-inset-bottom)] border-t border-white/[0.08] bg-[#0D091A]/94 backdrop-blur-md px-2"
       >
-        <ul className="grid h-14 grid-cols-4 items-center">
+        <ul className="grid h-14 grid-cols-5 items-center">
           {(
             [
               { id: 'home', label: 'Home', icon: Home },
               { id: 'explore', label: 'Explore', icon: Compass },
+              { id: 'discover', label: 'Find', icon: Sparkles },
               { id: 'social', label: 'Social', icon: Users, badge: socialUnreadCount },
               { id: 'alerts', label: 'Alerts', icon: Bell, badge: alertCount },
             ] as const
@@ -1244,7 +1220,7 @@ export default function App() {
         onToggleLikeReply={handleToggleLikeReply}
       />
 
-      <CreateClubModal
+      <CreateClubFlow
         isOpen={isClubModalOpen}
         onClose={() => {
           soundEngine.playSoftBack();

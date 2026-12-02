@@ -20,7 +20,7 @@ export function FriendActionButton({
     return (
       <span
         aria-label={`${handle} is in your friends list`}
-        className={`inline-flex ${sizeClass} items-center gap-1 rounded-lg border border-[#22D3EE]/30 bg-[#22D3EE]/10 font-medium text-[#A5F3FC] whitespace-nowrap shrink-0`}
+        className={`inline-flex ${sizeClass} shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-[#22D3EE]/30 bg-[#22D3EE]/10 font-medium text-[#A5F3FC]`}
       >
         <UserCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span>Friends</span>
@@ -32,7 +32,7 @@ export function FriendActionButton({
     return (
       <span
         aria-label={`Friend request pending for ${handle}`}
-        className={`inline-flex ${sizeClass} items-center gap-1 rounded-lg border border-[#FF9F43]/30 bg-[#FF9F43]/10 font-medium text-[#FFBE76] whitespace-nowrap shrink-0`}
+        className={`inline-flex ${sizeClass} shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-[#FF9F43]/30 bg-[#FF9F43]/10 font-medium text-[#FFBE76]`}
       >
         <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span>Pending</span>
@@ -46,7 +46,7 @@ export function FriendActionButton({
         type="button"
         onClick={() => onAction(handle)}
         aria-label={`Accept friend request from ${handle}`}
-        className={`tactile-btn inline-flex ${sizeClass} items-center gap-1 rounded-lg bg-gradient-to-r from-[#FF6B35] to-[#FF3E8A] font-semibold text-white hover:brightness-110 whitespace-nowrap shrink-0`}
+        className={`tactile-btn inline-flex ${sizeClass} shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-gradient-to-r from-[#FF6B35] to-[#FF3E8A] font-semibold text-white hover:brightness-110`}
       >
         <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span>Accept</span>
@@ -59,10 +59,10 @@ export function FriendActionButton({
       type="button"
       onClick={() => onAction(handle)}
       aria-label={`Add ${handle} as friend`}
-      className={`tactile-btn inline-flex ${sizeClass} items-center gap-1 rounded-lg border border-white/14 bg-white/[0.05] font-medium text-[#EDE8F8] hover:border-[#FF6B35]/50 hover:bg-[#FF6B35]/15 hover:text-white whitespace-nowrap shrink-0`}
+      className={`tactile-btn inline-flex ${sizeClass} shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-white/14 bg-white/[0.05] font-medium text-[#EDE8F8] hover:border-[#FF6B35]/50 hover:bg-[#FF6B35]/15 hover:text-white`}
     >
       <UserPlus className="h-3.5 w-3.5 shrink-0 text-[#FF9F43]" aria-hidden="true" />
-      <span>Add Friend</span>
+      <span>Add</span>
     </button>
   );
 }

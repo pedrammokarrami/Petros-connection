@@ -2,19 +2,30 @@ import { useMemo, useState } from 'react';
 import {
   ArrowBigDown,
   ArrowBigUp,
+  Check,
+  Compass,
+  Home,
   MessageCircle,
   MessageSquare,
   PenSquare,
+  Plus,
+  Rss,
   Search,
   Share2,
   UserPlus,
+  Users,
   X,
 } from 'lucide-react';
 import { Avatar } from './Avatar';
 import { ClubIcon } from './Sidebar';
 import { FriendActionButton } from './FriendActionButton';
+import { GameArtwork } from './GameArt';
+import { GlassButton } from './GlassButton';
+import { api } from '../api';
+import { useApiResource } from '../hooks/useApiResource';
 import { CURRENT_USER } from '../data/seedData';
 import type { Club, FriendshipStatus, PlayerProfile, Post } from '../types';
+import type { GameCatalogEntry } from '../data/gamesCatalog';
 import { searchPlayersByHandle, type FeedSortMode } from '../utils/appLogic';
 
 interface FeedViewProps {
@@ -39,6 +50,7 @@ interface FeedViewProps {
   onFriendAction: (handle: string) => void;
   onMessageFriend: (handle: string) => void;
   onInspectPlayer: (handle: string) => void;
+  onToggleFollow: (handle: string) => void;
 }
 
 export function FeedView({
@@ -63,8 +75,22 @@ export function FeedView({
   onFriendAction,
   onMessageFriend,
   onInspectPlayer,
+  onToggleFollow,
 }: FeedViewProps) {
   const [playerSearch, setPlayerSearch] = useState('');
+
+  const games = useApiResource<GameCatalogEntry[]>(
+    (signal) => api.games.list(signal),
+    [],
+  );
+
+  const gameById = useMemo(() => {
+    const map = new Map<string, GameCatalogEntry>();
+    for (const game of games.data ?? []) {
+      map.set(game.id, game);
+    }
+    return map;
+  }, [games.data]);
 
   const friendshipByHandle = useMemo(() => {
     const map = new Map<string, FriendshipStatus>();
@@ -84,25 +110,28 @@ export function FeedView({
       {/* Header & Filter Bar */}
       <section className="glass-panel rounded-2xl p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
-              {mode === 'home' ? 'Home Feed' : 'Explore Community'}
+          <div className="flex items-center gap-2.5">
+            {mode === 'home' ? (
+              <Home className="h-4 w-4 text-[#FF9F43]" aria-hidden="true" />
+            ) : (
+              <Compass className="h-4 w-4 text-[#22D3EE]" aria-hidden="true" />
+            )}
+            <h1 className="text-lg font-bold tracking-tight text-white">
+              {mode === 'home' ? 'Feed' : 'Explore'}
             </h1>
-            <p className="mt-0.5 text-sm text-[#A79BC2]">
-              {mode === 'home'
-                ? 'Clean text posts, squad callouts, and match strategies.'
-                : 'Discover active game clubs, find players to add, and browse top threads.'}
-            </p>
+            <span className="font-mono tabular-nums text-xs font-semibold text-[#9B8FB8]">
+              {posts.length}
+            </span>
           </div>
 
-          <button
-            type="button"
+          <GlassButton
+            icon={PenSquare}
+            size="sm"
+            variant="primary"
+            ariaLabel="New post"
             onClick={onOpenCreatePost}
-            className="tactile-btn sm:hidden inline-flex h-10 items-center gap-2 rounded-xl bg-gradient-to-r from-[#FF6B35] to-[#FF3E8A] px-4 text-xs font-semibold text-white whitespace-nowrap"
-          >
-            <PenSquare className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>New Post</span>
-          </button>
+            className="sm:hidden"
+          />
         </div>
 
         {/* Search + Sort Controls */}
@@ -258,67 +287,67 @@ export function FeedView({
             )}
           </section>
 
-          <section aria-label="Discover clubs" className="space-y-3">
+          <section aria-label="Discover clubs" className="space-y-2.5">
             <div className="flex items-center justify-between px-1">
-              <h2 className="text-sm font-semibold text-white">Active Game Clubs</h2>
-              <span className="text-xs text-[#9B8FB8] font-mono tabular-nums">
-                {clubs.length} rooms
+              <h2 className="flex items-center gap-1.5 text-xs font-semibold text-white">
+                <Users className="h-3.5 w-3.5 text-[#22D3EE]" aria-hidden="true" />
+                Clubs
+              </h2>
+              <span className="font-mono tabular-nums text-[11px] text-[#9B8FB8]">
+                {clubs.length}
               </span>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              {clubs.map((club) => (
-                <article
-                  key={club.id}
-                  className="glass-panel rounded-2xl p-4 flex flex-col justify-between gap-3"
-                >
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <ClubIcon icon={club.icon} className="h-4 w-4 text-[#FF8C42] shrink-0" />
-                        <h3 className="truncate text-base font-semibold text-white">{club.name}</h3>
-                      </div>
-                      <span className="font-mono tabular-nums text-xs text-[#22D3EE] whitespace-nowrap">
-                        {club.onlineCount} online
-                      </span>
-                    </div>
-                    <p className="text-xs text-[#A79BC2] leading-relaxed">{club.description}</p>
-                  </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.06]">
-                    <span className="text-xs text-[#9B8FB8] font-mono tabular-nums">
-                      {club.tag} · {club.memberCount.toLocaleString()}
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => onOpenShareClub(club)}
-                        aria-label={`Share ${club.name} club`}
-                        className="tactile-btn inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-[#C2B7D9] hover:bg-white/[0.09] hover:text-white"
-                      >
-                        <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onOpenClubRoom(club.id)}
-                        className="tactile-btn rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-xs font-medium text-[#E4DDF5] hover:bg-white/[0.09] whitespace-nowrap"
-                      >
-                        Open Chat
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onToggleJoinClub(club.id)}
-                        className={`tactile-btn rounded-lg px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap ${
-                          club.joined
-                            ? 'border border-[#22D3EE]/35 bg-[#22D3EE]/12 text-[#A5F3FC]'
-                            : 'bg-gradient-to-r from-[#FF6B35] to-[#FF3E8A] text-white'
-                        }`}
-                      >
-                        {club.joined ? 'Joined' : 'Join'}
-                      </button>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {clubs.map((club) => {
+                const game = club.gameId ? gameById.get(club.gameId) ?? null : null;
+                return (
+                  <article
+                    key={club.id}
+                    className="glass-panel flex flex-col gap-2.5 rounded-2xl p-2.5"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onOpenClubRoom(club.id)}
+                      aria-label={`Open ${club.tag}`}
+                      className="block w-full text-left"
+                    >
+                      {game ? (
+                        <GameArtwork game={game} size="md" />
+                      ) : (
+                        <div className="art-tile flex h-28 w-full items-center justify-center bg-gradient-to-br from-[#2A1B45] to-[#0D091A]">
+                          <ClubIcon icon={club.icon} className="h-7 w-7 text-[#FF9F43]" />
+                        </div>
+                      )}
+                    </button>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-white">{club.tag}</p>
+                        <p className="font-mono tabular-nums text-[11px] text-[#9B8FB8]">
+                          {club.onlineCount} online · {club.memberCount}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <GlassButton
+                          icon={Share2}
+                          size="sm"
+                          ariaLabel={`Share ${club.name}`}
+                          onClick={() => onOpenShareClub(club)}
+                        />
+                        <GlassButton
+                          icon={club.joined ? Check : Plus}
+                          size="sm"
+                          variant={club.joined ? 'cyan' : 'primary'}
+                          active={club.joined}
+                          ariaLabel={club.joined ? `Leave ${club.name}` : `Join ${club.name}`}
+                          onClick={() => onToggleJoinClub(club.id)}
+                        />
+                      </div>
                     </div>
-                  </div>
-                </article>
-              ))}
+                  </article>
+                );
+              })}
             </div>
           </section>
         </>
@@ -413,12 +442,26 @@ export function FeedView({
                   </div>
 
                   {!isOwnPost ? (
-                    <FriendActionButton
-                      handle={post.handle}
-                      status={friendStatus}
-                      onAction={onFriendAction}
-                      compact
-                    />
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <GlassButton
+                        icon={Rss}
+                        size="sm"
+                        variant={post.isFollowing ? 'cyan' : 'glass'}
+                        active={post.isFollowing}
+                        ariaLabel={
+                          post.isFollowing
+                            ? `Unfollow ${post.handle}`
+                            : `Follow ${post.handle}`
+                        }
+                        onClick={() => onToggleFollow(post.handle)}
+                      />
+                      <FriendActionButton
+                        handle={post.handle}
+                        status={friendStatus}
+                        onAction={onFriendAction}
+                        compact
+                      />
+                    </div>
                   ) : null}
                 </div>
 

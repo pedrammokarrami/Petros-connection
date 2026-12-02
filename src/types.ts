@@ -1,4 +1,11 @@
-export type NavSection = 'home' | 'explore' | 'social' | 'alerts' | 'profile' | 'settings';
+export type NavSection =
+  | 'home'
+  | 'explore'
+  | 'discover'
+  | 'social'
+  | 'alerts'
+  | 'profile'
+  | 'settings';
 
 export type SocialSubTab = 'clubs' | 'dms';
 
@@ -7,6 +14,28 @@ export type VoteState = 'up' | 'down' | null;
 export type MemberStatus = 'in-game' | 'online' | 'away' | 'offline';
 
 export type FriendshipStatus = 'none' | 'pending_outgoing' | 'pending_incoming' | 'friends';
+
+/**
+ * Visual glyph keys used by game artwork tiles and club emblems.
+ * Kept as a closed union so catalog data and renderers stay in sync.
+ */
+export type GameGlyphKey =
+  | 'crosshair'
+  | 'flame'
+  | 'trophy'
+  | 'zap'
+  | 'shield'
+  | 'gamepad'
+  | 'target'
+  | 'rocket'
+  | 'swords'
+  | 'crown';
+
+/** Club discoverability: open invitation, approval-gated invite, or private roster. */
+export type ClubPrivacy = 'open' | 'invite' | 'private';
+
+/** Play-style vibe used to rank teammate suggestions in matchmaking. */
+export type DiscoveryVibe = 'competitive' | 'casual' | 'coaching' | 'chill';
 
 export interface PlayerProfile {
   id: string;
@@ -18,6 +47,11 @@ export interface PlayerProfile {
   role: string;
   mainTag: string;
   friendship: FriendshipStatus;
+  /** Optional matchmaking metadata (region shard, vibe, rank label, shared rooms). */
+  region?: string;
+  vibe?: DiscoveryVibe;
+  skillLabel?: string;
+  mutualClubTags?: string[];
 }
 
 export interface FriendRequest {
@@ -89,6 +123,25 @@ export interface Club {
   onlineCount: number;
   joined: boolean;
   unreadCount?: number;
+  /** Game catalog id (see data/gamesCatalog) — drives club artwork + mode list. */
+  gameId?: string;
+  /** Game mode catalog id for the club's primary queue. */
+  gameModeId?: string;
+  privacy?: ClubPrivacy;
+  /** Optional short rules copy shown on the club detail header. */
+  rules?: string;
+}
+
+/** Payload emitted by the create-club flow (name, emblem, privacy, game, mode). */
+export interface CreateClubDraft {
+  name: string;
+  tag: string;
+  description: string;
+  icon: ClubIconKey;
+  category: 'game' | 'event';
+  gameId: string;
+  gameModeId: string;
+  privacy: ClubPrivacy;
 }
 
 export interface ChatMessage {

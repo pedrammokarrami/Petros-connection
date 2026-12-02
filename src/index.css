@@ -70,16 +70,19 @@
 
 /* Soft glassmorphism surface */
 .glass-panel {
-  background: rgba(24, 17, 45, 0.72);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.085);
+  background: rgba(20, 14, 38, 0.58);
+  backdrop-filter: blur(16px) saturate(135%);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 18px 40px -32px rgba(0, 0, 0, 0.9);
 }
 
 .glass-panel-elevated {
-  background: rgba(31, 22, 56, 0.86);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: rgba(26, 18, 48, 0.82);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
@@ -295,4 +298,233 @@ input[type="range"].sunset-slider::-webkit-slider-thumb:hover {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+
+/* ==========================================================================
+   Liquid Glass control system (icon-first buttons, rails, sheets)
+   ========================================================================== */
+
+@keyframes sheenSweep {
+  0% {
+    transform: translateX(-140%) skewX(-18deg);
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translateX(160%) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+@keyframes artFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0) scale(1.03);
+  }
+}
+
+@keyframes artPulse {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes ringSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes stepDot {
+  from {
+    transform: scale(0.6);
+    opacity: 0.3;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.liquid-glass {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-color: rgba(26, 19, 46, 0.55);
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.03) 42%, rgba(0, 0, 0, 0.16) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -6px 14px rgba(10, 6, 20, 0.45),
+    0 10px 26px -14px rgba(0, 0, 0, 0.9),
+    0 0 0 1px rgba(255, 255, 255, 0.02);
+  backdrop-filter: blur(18px) saturate(155%);
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms ease,
+    border-color 180ms ease,
+    filter 180ms ease;
+}
+
+.liquid-glass::before {
+  content: "";
+  position: absolute;
+  inset: -40% -10% auto -10%;
+  height: 120%;
+  background: radial-gradient(60% 70% at 28% 8%, rgba(255, 255, 255, 0.4), transparent 62%);
+  opacity: 0.5;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.liquid-glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.liquid-glass:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.liquid-glass:active:not(:disabled) {
+  transform: scale(0.955);
+  filter: brightness(1.06);
+  box-shadow:
+    inset 0 2px 8px rgba(8, 4, 18, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 4px 14px -10px rgba(0, 0, 0, 0.8);
+}
+
+.liquid-glass-primary {
+  background-image:
+    linear-gradient(180deg, rgba(255, 149, 96, 0.95) 0%, rgba(255, 107, 53, 0.9) 38%, rgba(255, 62, 138, 0.92) 100%);
+  border-color: rgba(255, 255, 255, 0.32);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -8px 18px rgba(140, 20, 70, 0.5),
+    0 14px 30px -18px rgba(255, 62, 138, 0.95);
+}
+
+.liquid-glass-cyan {
+  background-image:
+    linear-gradient(180deg, rgba(165, 243, 252, 0.3) 0%, rgba(34, 211, 238, 0.22) 45%, rgba(12, 74, 96, 0.34) 100%);
+  border-color: rgba(34, 211, 238, 0.42);
+}
+
+.liquid-glass-danger {
+  background-image:
+    linear-gradient(180deg, rgba(255, 109, 166, 0.28) 0%, rgba(255, 62, 138, 0.22) 45%, rgba(88, 8, 44, 0.42) 100%);
+  border-color: rgba(255, 62, 138, 0.45);
+}
+
+.sheen-on-hover::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.32), transparent);
+  transform: translateX(-160%) skewX(-18deg);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.group:hover .sheen-on-hover::after {
+  animation: sheenSweep 720ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.art-tile {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition: transform 190ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 190ms ease,
+    box-shadow 190ms ease;
+  transform-style: preserve-3d;
+}
+
+.art-tile::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(70% 60% at 75% 12%, rgba(255, 255, 255, 0.22), transparent 60%),
+    linear-gradient(160deg, transparent 40%, rgba(0, 0, 0, 0.42) 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.art-tile::after {
+  content: "";
+  position: absolute;
+  inset: -30% -20% auto -20%;
+  height: 90%;
+  background: radial-gradient(50% 60% at 50% 50%, rgba(255, 255, 255, 0.18), transparent 70%);
+  opacity: 0.7;
+  animation: artPulse 7s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.art-tile:hover {
+  transform: translateY(-4px);
+  border-color: rgba(255, 255, 255, 0.28);
+  box-shadow: 0 22px 44px -26px rgba(0, 0, 0, 0.95);
+}
+
+.art-tile:active {
+  transform: translateY(-1px) scale(0.985);
+}
+
+.art-emblem {
+  filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.55));
+  animation: artFloat 9s ease-in-out infinite;
+}
+
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.atmo-vignette {
+  background:
+    radial-gradient(128% 88% at 50% -14%, transparent 50%, rgba(7, 4, 15, 0.42) 100%),
+    linear-gradient(180deg, transparent 70%, rgba(7, 4, 15, 0.55) 100%);
+}
+
+.status-dot {
+  box-shadow: 0 0 0 3px rgba(13, 9, 26, 0.9), 0 0 12px currentColor;
+}
+
+.sheet-rise {
+  animation: modalPop 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.step-dot-active {
+  animation: stepDot 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
